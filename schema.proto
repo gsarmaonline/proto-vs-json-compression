@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package bench;
+
+// Scenario 1: Small flat object — tests overhead at the small end.
+message SmallObject {
+  uint64 id = 1;
+  string name = 2;
+  string email = 3;
+  uint32 age = 4;
+  bool active = 5;
+}
+
+// Scenario 2: Numeric-heavy — many ints/doubles, no repetition.
+// Protobuf varints + fixed-width doubles vs JSON text numbers.
+message NumericHeavy {
+  uint64 id = 1;
+  uint64 ts_ms = 2;
+  double cpu = 3;
+  double mem = 4;
+  double disk_read = 5;
+  double disk_write = 6;
+  double net_in = 7;
+  double net_out = 8;
+  uint32 errors = 9;
+  uint32 requests = 10;
+  double p50 = 11;
+  double p95 = 12;
+  double p99 = 13;
+  sint64 clock_skew_ns = 14;
+  uint64 uptime_s = 15;
+}
+
+// Scenario 3: One long natural-language string — the data dominates.
+message StringHeavy {
+  string title = 1;
+  string body = 2;
+  string author = 3;
+}
+
+// Scenario 4: Sparse optionals — many fields, most unset.
+message SparseOptionals {
+  uint64 id = 1;
+  optional string a = 2;
+  optional string b = 3;
+  optional string c = 4;
+  optional string d = 5;
+  optional string e = 6;
+  optional string f = 7;
+  optional string g = 8;
+  optional string h = 9;
+  optional string i = 10;
+  optional string j = 11;
+  optional uint32 x = 12;
+  optional uint32 y = 13;
+  optional uint32 z = 14;
+  optional double lat = 15;
+  optional double lon = 16;
+  optional bool flag1 = 17;
+  optional bool flag2 = 18;
+  optional bool flag3 = 19;
+  optional bool flag4 = 20;
+  optional bool flag5 = 21;
+}
+
+// Scenario 5: Deeply nested tree.
+message TreeNode {
+  string label = 1;
+  uint32 weight = 2;
+  repeated TreeNode children = 3;
+}
+
+// Scenario 6: List of homogeneous records — JSON repeats keys per element.
+message Order {
+  uint64 order_id = 1;
+  uint64 user_id = 2;
+  string sku = 3;
+  uint32 qty = 4;
+  double price = 5;
+  uint64 placed_at = 6;
+}
+message OrderList {
+  repeated Order orders = 1;
+}
+
+// Scenario 7: List with low-cardinality string fields (enum-like in JSON).
+enum Status {
+  STATUS_UNKNOWN = 0;
+  ACTIVE = 1;
+  PENDING = 2;
+  CANCELLED = 3;
+  REFUNDED = 4;
+  COMPLETED = 5;
+}
+message StatusEvent {
+  uint64 id = 1;
+  Status status = 2;          // proto: 1 varint byte; JSON: spells it out
+  string region = 3;          // small set of values
+  uint64 ts = 4;
+}
+message StatusEventList {
+  repeated StatusEvent events = 1;
+}
+
+// Scenario 8: Boolean-heavy — bitmap-like.
+message BoolBag {
+  uint64 id = 1;
+  bool b1 = 2;  bool b2 = 3;  bool b3 = 4;  bool b4 = 5;  bool b5 = 6;
+  bool b6 = 7;  bool b7 = 8;  bool b8 = 9;  bool b9 = 10; bool b10 = 11;
+  bool b11 = 12; bool b12 = 13; bool b13 = 14; bool b14 = 15; bool b15 = 16;
+  bool b16 = 17; bool b17 = 18; bool b18 = 19; bool b19 = 20; bool b20 = 21;
+}
+
+// Scenario 9: Packed int array — protobuf packs into a single tag+length.
+message IntArray {
+  repeated uint32 values = 1;     // packed by default in proto3
+}
+
+// Scenario 10: UUID-heavy — high-entropy strings, hard to compress.
+message UuidList {
+  repeated string ids = 1;
+}
+
+// Scenario 11: Binary blob inside string vs bytes.
+message BinaryBlob {
+  bytes payload = 1;     // proto can hold raw bytes
+  // JSON will base64-encode this (33% overhead)
+}
